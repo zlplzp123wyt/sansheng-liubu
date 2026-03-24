@@ -1,0 +1,15 @@
+[Unit]
+Description=三省六部 · 看板+派发+超时检测
+After=network.target
+
+[Service]
+Type=simple
+User=YOUR_USER
+WorkingDirectory=/opt/sansheng
+ExecStart=/usr/bin/python3 /opt/sansheng/scripts/daemons.py
+Restart=always
+RestartSec=5
+Environment=PYTHONUNBUFFERED=1 GH_TOKEN=YOUR_GITHUB_TOKEN GITHUB_TOKEN=YOUR_GITHUB_TOKEN
+
+[Install]
+WantedBy=multi-user.target

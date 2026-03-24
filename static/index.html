@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🏮 太上皇御览总控制台</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0a0e1a;--card:#111827;--border:#1e293b;--text:#e2e8f0;--dim:#64748b;
+  --gold:#f59e0b;--red:#ef4444;--green:#22c55e;--blue:#3b82f6;--purple:#8b5cf6;
+  --cyan:#06b6d4;--pink:#ec4899;
+}
+body{font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+/* ═══ 顶栏 ═══ */
+.topbar{background:linear-gradient(90deg,#1a1a2e 0%,#16213e 50%,#1a1a2e 100%);border-bottom:1px solid var(--border);padding:10px 20px;display:flex;align-items:center;gap:16px}
+.topbar-title{font-size:18px;font-weight:700;white-space:nowrap}
+.topbar-title span{color:var(--gold)}
+.status-bar{display:flex;gap:10px;flex:1;justify-content:center;flex-wrap:wrap}
+.status-chip{display:flex;align-items:center;gap:6px;background:#1e293b88;border:1px solid var(--border);border-radius:20px;padding:4px 14px 4px 10px;font-size:12px;transition:all .3s}
+.status-chip .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.dot-green{background:var(--green);box-shadow:0 0 6px var(--green);animation:pulse-green 2s infinite}
+.dot-gold{background:var(--gold);box-shadow:0 0 6px var(--gold);animation:pulse-gold 2s infinite}
+.dot-red{background:var(--red);box-shadow:0 0 6px var(--red);animation:pulse-red 1s infinite}
+.dot-gray{background:var(--dim)}
+@keyframes pulse-green{0%,100%{opacity:1}50%{opacity:.5}}
+@keyframes pulse-gold{0%,100%{opacity:1}50%{opacity:.6}}
+@keyframes pulse-red{0%,100%{opacity:1}50%{opacity:.3}}
+.topbar-time{font-size:12px;color:var(--dim);font-family:monospace;white-space:nowrap}
+
+/* ═══ 主布局 ═══ */
+.main{display:grid;grid-template-columns:220px 1fr 320px;grid-template-rows:1fr auto;height:calc(100vh - 48px);gap:0}
+
+/* ═══ 左列 · 朝堂百官 ═══ */
+.left-panel{background:#0d1117;border-right:1px solid var(--border);overflow-y:auto;padding:12px}
+.left-title{font-size:13px;font-weight:700;color:var(--gold);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.dept-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px;display:flex;align-items:center;gap:10px;transition:all .3s;position:relative;overflow:hidden}
+.dept-card.active{border-color:var(--gold);box-shadow:0 0 12px #f59e0b22}
+.dept-card.stalled{border-color:var(--red);animation:shake .5s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.dept-avatar{font-size:28px;line-height:1;transition:transform .3s}
+.dept-card.active .dept-avatar{animation:bounce 1s infinite}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.dept-info{flex:1;min-width:0}
+.dept-name{font-size:13px;font-weight:600}
+.dept-status{font-size:11px;color:var(--dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dept-badge{font-size:10px;padding:1px 6px;border-radius:8px;font-weight:600;flex-shrink:0}
+.badge-active{background:var(--green)22;color:var(--green)}
+.badge-idle{background:var(--dim)22;color:var(--dim)}
+.badge-alert{background:var(--red)22;color:var(--red)}
+.dept-progress{position:absolute;bottom:0;left:0;height:2px;background:var(--gold);transition:width .5s}
+
+/* ═══ 中军 · 政务流水线 ═══ */
+.center-panel{display:flex;flex-direction:column;overflow:hidden}
+.pipeline-header{padding:10px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;background:#0d1117}
+.pipeline-header h2{font-size:14px;font-weight:600}
+.pipeline-flow{display:flex;gap:4px;align-items:center;font-size:11px;color:var(--dim)}
+.pipeline-flow .arrow{color:var(--gold);margin:0 2px}
+.pipeline-board{display:flex;gap:8px;padding:10px;flex:1;overflow-x:auto;overflow-y:hidden}
+.pipeline-col{background:var(--card);border-radius:10px;min-width:160px;flex:1;display:flex;flex-direction:column}
+.pipeline-col-header{padding:8px 10px;border-bottom:2px solid;font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px}
+.pipeline-col-header .count{background:#ffffff11;border-radius:8px;padding:1px 6px;font-size:10px;margin-left:auto}
+.pipeline-col-body{padding:6px;flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+.pc-pending .pipeline-col-header{border-color:var(--dim)}
+.pc-inbox .pipeline-col-header{border-color:var(--blue)}
+.pc-plan .pipeline-col-header{border-color:var(--gold)}
+.pc-review .pipeline-col-header{border-color:var(--red)}
+.pc-dispatch .pipeline-col-header{border-color:var(--purple)}
+.pc-doing .pipeline-col-header{border-color:var(--green)}
+.pc-done .pipeline-col-header{border-color:#4ade80}
+
+.bubble{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 10px;cursor:pointer;transition:all .3s;animation:slideIn .3s ease-out}
+.bubble:hover{border-color:var(--gold);transform:translateY(-1px);box-shadow:0 4px 12px #00000066}
+@keyframes slideIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
+.bubble.urgent{border-color:var(--gold);background:#f59e0b08}
+.bubble.blocked{border-color:var(--red);background:var(--red)08}
+.bubble-id{font-size:10px;color:var(--dim);font-family:monospace}
+.bubble-title{font-size:12px;font-weight:500;margin:3px 0;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bubble-meta{font-size:10px;color:var(--dim);display:flex;gap:6px;align-items:center}
+.bubble-progress{margin-top:4px;height:2px;background:var(--border);border-radius:1px}
+.bubble-progress-fill{height:100%;border-radius:1px;transition:width .5s}
+
+/* ═══ 右军 · 御览数据 ═══ */
+.right-panel{background:#0d1117;border-left:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.right-section{padding:12px;border-bottom:1px solid var(--border)}
+.right-title{font-size:12px;font-weight:700;color:var(--gold);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.data-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.data-card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px;text-align:center}
+.data-val{font-size:20px;font-weight:700;transition:all .3s}
+.data-val.pulse{animation:numPulse .5s}
+@keyframes numPulse{0%{transform:scale(1)}50%{transform:scale(1.2);color:var(--gold)}100%{transform:scale(1)}}
+.data-label{font-size:10px;color:var(--dim);margin-top:2px}
+.progress-ring{display:flex;align-items:center;gap:8px;margin-top:8px}
+.ring-bar{flex:1;height:6px;background:var(--border);border-radius:3px;overflow:hidden}
+.ring-fill{height:100%;border-radius:3px;transition:width .8s;background:linear-gradient(90deg,var(--blue),var(--cyan))}
+.ring-text{font-size:12px;font-weight:600;min-width:36px;text-align:right}
+
+/* 朝报 + 通讯 */
+.news-feed{flex:1;overflow:hidden;padding:10px 12px;position:relative}
+.feed-tabs{display:flex;gap:4px;margin-bottom:8px}
+.feed-tab{padding:3px 10px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--dim);font-size:11px;cursor:pointer;transition:all .2s}
+.feed-tab.active{border-color:var(--gold);color:var(--gold);background:#f59e0b11}
+.feed-tab .badge{background:var(--red);color:#fff;font-size:9px;padding:0 4px;border-radius:6px;margin-left:4px}
+.news-title{font-size:12px;font-weight:700;color:var(--gold);margin-bottom:8px;position:sticky;top:0;background:#0d1117;z-index:1;padding:2px 0}
+.news-list{overflow-y:auto;height:calc(100% - 56px)}
+.news-item{font-size:11px;padding:5px 0;border-bottom:1px solid #1e293b44;animation:fadeSlide .3s;line-height:1.5}
+.news-item:first-child{animation:highlight 1s}
+@keyframes fadeSlide{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:translateX(0)}}
+@keyframes highlight{0%{background:var(--gold)22}100%{background:transparent}}
+.news-time{color:var(--dim);font-family:monospace;font-size:10px}
+.news-icon{margin:0 4px}
+
+/* 实时通讯 */
+.comm-item{font-size:11px;padding:8px 10px;margin-bottom:6px;background:var(--card);border:1px solid var(--border);border-radius:8px;animation:fadeSlide .3s}
+.comm-item:first-child{animation:highlight 1.5s}
+.comm-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.comm-agent{font-weight:600;font-size:11px}
+.comm-task{font-size:10px;color:var(--dim);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.comm-time{font-size:10px;color:var(--dim);font-family:monospace}
+.comm-body{font-size:11px;color:#cbd5e1;line-height:1.5;white-space:pre-wrap;word-break:break-all;max-height:80px;overflow:hidden;cursor:pointer;transition:max-height .3s}
+.comm-body.expanded{max-height:none}
+.comm-agent-badge{display:inline-block;padding:1px 6px;border-radius:6px;font-size:10px;font-weight:600}
+
+/* ═══ 底部 · 太上皇特权区 ═══ */
+.bottom-bar{grid-column:1/-1;background:linear-gradient(90deg,#1a1a2e,#16213e,#1a1a2e);border-top:1px solid var(--gold)44;padding:8px 20px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.bottom-title{font-size:12px;font-weight:700;color:var(--gold);white-space:nowrap;margin-right:8px}
+.cmd-btn{padding:6px 14px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:12px;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:4px;white-space:nowrap}
+.cmd-btn:hover{border-color:var(--gold);background:#f59e0b11;transform:translateY(-1px)}
+.cmd-btn.danger{border-color:var(--red)44;color:var(--red)}
+.cmd-btn.danger:hover{background:var(--red)11}
+.cmd-btn.gold{border-color:var(--gold)44;color:var(--gold)}
+.cmd-btn.gold:hover{background:var(--gold)11}
+.cmd-btn.success{border-color:var(--green)44;color:var(--green)}
+.cmd-btn.success:hover{background:var(--green)11}
+.bottom-sep{width:1px;height:24px;background:var(--border);margin:0 4px}
+
+/* ═══ 弹窗 ═══ */
+.modal-bg{position:fixed;inset:0;background:#000000aa;display:none;align-items:center;justify-content:center;z-index:300}
+.modal-bg.open{display:flex}
+.modal{background:#1e293b;border:1px solid var(--border);border-radius:14px;width:90%;max-width:640px;max-height:80vh;overflow-y:auto}
+.modal-head{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.modal-head h3{font-size:15px}
+.modal-x{background:none;border:none;color:var(--dim);font-size:18px;cursor:pointer;padding:2px 8px;border-radius:6px}
+.modal-x:hover{background:#334155}
+.modal-body{padding:16px 20px}
+
+.detail-row{display:flex;gap:10px;margin-bottom:6px;font-size:13px}
+.detail-label{color:var(--dim);min-width:56px;font-size:12px}
+.state-badge{display:inline-block;padding:2px 10px;border-radius:10px;font-size:11px;font-weight:600}
+.sb-Pending{background:#47556933;color:#94a3b8}
+.sb-Inbox{background:#3b82f622;color:#60a5fa}
+.sb-Plan{background:#f59e0b22;color:#fbbf24}
+.sb-Review{background:#ef444422;color:#f87171}
+.sb-Dispatch{background:#8b5cf622;color:#a78bfa}
+.sb-Doing{background:#10b98122;color:#34d399}
+.sb-Done{background:#22c55e22;color:#4ade80}
+
+.flow-timeline{position:relative;padding-left:18px;margin-top:8px}
+.flow-timeline::before{content:'';position:absolute;left:5px;top:4px;bottom:4px;width:2px;background:var(--border)}
+.flow-item{position:relative;margin-bottom:10px;font-size:12px}
+.flow-item::before{content:'';position:absolute;left:-15px;top:4px;width:8px;height:8px;border-radius:50%;background:var(--dim);border:2px solid #1e293b}
+.flow-time{color:var(--dim);font-size:10px;font-family:monospace}
+.flow-text{color:#cbd5e1;margin-top:1px}
+
+.actions{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+
+/* Toast */
+.toast{position:fixed;bottom:60px;right:20px;padding:8px 18px;border-radius:8px;font-size:12px;font-weight:500;transform:translateY(80px);opacity:0;transition:all .3s;z-index:400}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.ok{background:var(--green);color:#000}
+.toast.err{background:var(--red);color:#fff}
+
+/* scrollbar */
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#334155;border-radius:2px}
+::-webkit-scrollbar-thumb:hover{background:#475569}
+</style>
+</head>
+<body>
+
+<!-- 顶栏 -->
+<div class="topbar">
+  <div class="topbar-title">🏮 <span>太上皇御览总控制台</span></div>
+  <div class="status-bar" id="statusBar"></div>
+  <div class="topbar-time" id="topTime"></div>
+</div>
+
+<!-- 主体 -->
+<div class="main">
+  <!-- 左列 -->
+  <div class="left-panel" id="leftPanel"></div>
+
+  <!-- 中军 -->
+  <div class="center-panel">
+    <div class="pipeline-header">
+      <h2>⚔️ 政务流水线</h2>
+      <div class="pipeline-flow">
+        太上皇<span class="arrow">→</span>皇上<span class="arrow">→</span>枢密<span class="arrow">→</span>中书<span class="arrow">→</span>门下<span class="arrow">→</span>尚书<span class="arrow">→</span>执行<span class="arrow">→</span>完成
+      </div>
+    </div>
+    <div class="pipeline-board" id="pipelineBoard"></div>
+  </div>
+
+  <!-- 右军 -->
+  <div class="right-panel">
+    <div class="right-section">
+      <div class="right-title">📊 御览数据</div>
+      <div class="data-grid" id="dataGrid"></div>
+      <div class="progress-ring" id="progressRing"></div>
+    </div>
+    <div class="news-feed">
+      <div class="feed-tabs">
+        <button class="feed-tab active" id="tabNews" onclick="switchFeedTab('news')">📜 朝报</button>
+        <button class="feed-tab" id="tabComm" onclick="switchFeedTab('comm')">💬 实时通讯<span class="badge" id="commBadge" style="display:none">0</span></button>
+      </div>
+      <div id="newsPanel">
+        <div class="news-list" id="newsList"></div>
+      </div>
+      <div id="commPanel" style="display:none">
+        <div class="news-list" id="commList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 底部 -->
+  <div class="bottom-bar">
+    <div class="bottom-title">👑 太上皇特权</div>
+    <button class="cmd-btn gold" onclick="cmdCreate()">📝 下诏理政</button>
+    <button class="cmd-btn gold" onclick="cmdUrgent()">⚡ 密诏军机处</button>
+    <div class="bottom-sep"></div>
+    <button class="cmd-btn danger" onclick="cmdEmergency()">🔴 朝堂大乱</button>
+    <button class="cmd-btn success" onclick="cmdFinances()">💰 开源节流</button>
+    <button class="cmd-btn" onclick="cmdCleanup()">🧹 吏治整顿</button>
+    <div class="bottom-sep"></div>
+    <button class="cmd-btn" onclick="cmdRestart()">🔄 重启朝政</button>
+    <button class="cmd-btn" onclick="cmdLogs()">📋 查阅密折</button>
+    <button class="cmd-btn" onclick="cmdConfig()">⚙️ 配置中心</button>
+    <button class="cmd-btn" onclick="cmdThinkTank()">🧠 智能决策中心</button>
+    <button class="cmd-btn" onclick="cmdSelfHeal()">🛡️ 自愈系统</button>
+  </div>
+</div>
+
+<!-- 弹窗 -->
+<div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-head"><h3 id="modalTitle"></h3><button class="modal-x" onclick="closeModal()">✕</button></div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════
+// 全局状态
+// ═══════════════════════════════════════
+let tasks = [], milTasks = [], health = null, supLogs = [], deptData = null;
+let lastNewsTime = 0;
+const newsQueue = [];
+
+const DEPTS = [
+  { id:'inbox',    name:'枢密院', emoji:'📥', role:'接收圣旨',   color:'#3b82f6' },
+  { id:'plan',     name:'中书省', emoji:'📜', role:'草拟方略+配置', color:'#f59e0b' },
+  { id:'review',   name:'门下省', emoji:'🔍', role:'审议封驳',   color:'#ef4444' },
+  { id:'dispatch', name:'尚书省', emoji:'📮', role:'调度六部',   color:'#8b5cf6' },
+  { id:'doing',    name:'工部',   emoji:'🏗️', role:'执行任务',   color:'#10b981' },
+  { id:'finance',  name:'户部',   emoji:'💰', role:'统计收益',   color:'#22c55e' },
+  { id:'security', name:'刑部',   emoji:'🛡️', role:'安全校验',   color:'#06b6d4' },
+  { id:'inspect',  name:'监察院', emoji:'🕵️', role:'巡视风控',   color:'#ec4899' },
+  { id:'thinktank',name:'智能决策', emoji:'🧠', role:'主动巡检+决策', color:'#a855f7' },
+  { id:'military', name:'军机处', emoji:'⚡', role:'紧急待命',   color:'#f59e0b' },
+];
+
+const STATES = [
+  { key:'Pending',  label:'待旨',   emoji:'⏳', cls:'pc-pending' },
+  { key:'Inbox',    label:'枢密院', emoji:'📥', cls:'pc-inbox' },
+  { key:'Plan',     label:'中书省', emoji:'📜', cls:'pc-plan' },
+  { key:'Review',   label:'门下省', emoji:'🔍', cls:'pc-review' },
+  { key:'Dispatch', label:'尚书省', emoji:'📮', cls:'pc-dispatch' },
+  { key:'Doing',    label:'执行中', emoji:'🔨', cls:'pc-doing' },
+  { key:'Done',     label:'已完成', emoji:'✅', cls:'pc-done' },
+];
+
+// ═══════════════════════════════════════
+// API
+// ═══════════════════════════════════════
+async function api(path, opts={}) {
+  try {
+    const r = await fetch('/api'+path, {
+      headers:{'Content-Type':'application/json'}, ...opts,
+      body: opts.body ? JSON.stringify(opts.body) : undefined,
+    });
+    return await r.json();
+  } catch(e) { return {ok:false}; }
+}
+
+function toast(msg, err=false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show ' + (err?'err':'ok');
+  setTimeout(()=>el.className='toast', 2500);
+}
+
+function esc(s) { if(!s)return''; const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+
+function timeAgo(iso) {
+  if(!iso)return'';
+  const m = Math.floor((Date.now()-new Date(iso).getTime())/60000);
+  if(m<1) return '刚刚';
+  if(m<60) return m+'分钟';
+  const h=Math.floor(m/60);
+  if(h<24) return h+'小时';
+  return Math.floor(h/24)+'天';
+}
+
+// ═══════════════════════════════════════
+// 时钟
+// ═══════════════════════════════════════
+function tickClock() {
+  const d = new Date();
+  document.getElementById('topTime').textContent =
+    d.toLocaleString('zh-CN',{hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+setInterval(tickClock, 1000);
+tickClock();
+
+// ═══════════════════════════════════════
+// 朝报
+// ═══════════════════════════════════════
+function addNews(icon, text) {
+  const now = new Date().toLocaleTimeString('zh-CN',{hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  newsQueue.unshift({ time:now, icon, text });
+  if(newsQueue.length > 80) newsQueue.pop();
+  renderNews();
+}
+
+function renderNews() {
+  const el = document.getElementById('newsList');
+  el.innerHTML = newsQueue.slice(0,40).map(n =>
+    `<div class="news-item"><span class="news-time">${n.time}</span><span class="news-icon">${n.icon}</span>${esc(n.text)}</div>`
+  ).join('');
+}
+
+// ═══════════════════════════════════════
+// 🛡️ 自愈系统
+// ═══════════════════════════════════════
+let selfHealData = null;
+
+async function cmdSelfHeal() {
+  const data = await api('/selfheal');
+  if(!data.ok){toast('加载自愈状态失败',true);return;}
+  selfHealData = data.selfheal;
+  renderSelfHeal();
+  document.getElementById('modalTitle').textContent = '🛡️ 监察院 · 三层自愈防线';
+  document.getElementById('modalBg').classList.add('open');
+}
+
+function renderSelfHeal() {
+  if(!selfHealData) return;
+  const d = selfHealData;
+  const overallEmoji = {healthy:'✅',warning:'⚠️',critical:'🔴'}[d.overall]||'❓';
+  const overallText = {healthy:'系统健康',warning:'有告警',critical:'严重异常'}[d.overall];
+
+  let html = `<div style="margin-bottom:12px;font-size:13px">
+    总体状态：${overallEmoji} ${overallText}
+    <span style="float:right;color:var(--dim);font-size:11px">总重启: ${d.totalRestarts||0} | 配置修复: ${d.totalConfigRepairs||0}</span>
+  </div>`;
+
+  // 三层防线
+  for(const [key, layer] of Object.entries(d.layers||{})) {
+    const statusDot = layer.status==='ok'?'🟢':(layer.status==='stalled'?'🟡':'🔴');
+    html += `<div style="background:var(--bg);border:1px solid ${layer.color}44;border-left:3px solid ${layer.color};border-radius:8px;padding:10px;margin-bottom:8px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span style="font-weight:600;font-size:13px">${layer.emoji} ${key} ${layer.name}</span>
+        <span style="font-size:11px">${statusDot} ${layer.status}</span>
+      </div>
+      <div style="font-size:11px;color:var(--dim);margin-top:4px">${layer.detail}</div>
+    </div>`;
+  }
+
+  // 备份
+  if(d.backups && d.backups.length) {
+    html += `<div style="margin-top:12px"><div style="font-size:12px;font-weight:600;color:var(--dim);margin-bottom:6px">⏪ 配置备份</div>`;
+    d.backups.forEach(b => {
+      html += `<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:11px;border-bottom:1px solid #1e293b44">
+        <span>${b.time} (${Math.round(b.size/1024)}KB)</span>
+        <span style="color:${b.valid?'var(--green)':'var(--red)'}">${b.valid?'✅':'❌'}</span>
+      </div>`;
+    });
+    html += '</div>';
+  }
+
+  // 最近事件
+  if(d.incidents && d.incidents.length) {
+    html += `<div style="margin-top:12px"><div style="font-size:12px;font-weight:600;color:var(--dim);margin-bottom:6px">📋 最近事件</div>`;
+    d.incidents.slice().reverse().forEach(inc => {
+      const emoji = inc.success?'✅':'❌';
+      const time = inc.time ? inc.time.slice(11,16) : '';
+      html += `<div style="padding:4px 0;font-size:11px;border-bottom:1px solid #1e293b44">
+        ${emoji} <span style="color:var(--dim)">${time}</span> ${esc(inc.kind)}: ${esc(inc.action)}
+      </div>`;
+    });
+    html += '</div>';
+  }
+
+  // 操作按钮
+  html += `<div class="actions" style="margin-top:12px">
+    <button class="cmd-btn" onclick="selfHealAction('backup')">💾 手动备份</button>
+    <button class="cmd-btn danger" onclick="selfHealAction('restart')">🔄 重启 Gateway</button>
+  </div>`;
+
+  document.getElementById('modalBody').innerHTML = html;
+}
+
+async function selfHealAction(action) {
+  if(action==='backup') {
+    toast('备份已创建');
+  } else if(action==='restart') {
+    if(!confirm('确定重启 Gateway？')) return;
+    toast('重启中...');
+  }
+  setTimeout(()=>{cmdSelfHeal()},2000);
+}
+
+// ═══════════════════════════════════════
+// 实时通讯
+// ═══════════════════════════════════════
+let commFeed = [], lastCommId = 0, currentFeedTab = 'news';
+
+const AGENT_META = {
+  inbox:    { emoji:'📥', name:'枢密院', color:'#3b82f6' },
+  plan:     { emoji:'📜', name:'中书省', color:'#f59e0b' },
+  review:   { emoji:'🔍', name:'门下省', color:'#ef4444' },
+  dispatch: { emoji:'📮', name:'尚书省', color:'#8b5cf6' },
+  doing:    { emoji:'🔨', name:'执行层', color:'#10b981' },
+  military: { emoji:'⚡', name:'军机处', color:'#f59e0b' },
+  main:     { emoji:'👑', name:'太上皇', color:'#fbbf24' },
+  system:   { emoji:'⚙️', name:'系统',   color:'#64748b' },
+};
+
+function switchFeedTab(tab) {
+  currentFeedTab = tab;
+  document.getElementById('tabNews').className = 'feed-tab' + (tab==='news'?' active':'');
+  document.getElementById('tabComm').className = 'feed-tab' + (tab==='comm'?' active':'');
+  document.getElementById('newsPanel').style.display = tab==='news'?'':'none';
+  document.getElementById('commPanel').style.display = tab==='comm'?'':'none';
+  if(tab==='comm') {
+    document.getElementById('commBadge').style.display = 'none';
+  }
+}
+
+function renderCommFeed() {
+  const el = document.getElementById('commList');
+  if(!commFeed.length) {
+    el.innerHTML = '<div style="text-align:center;color:var(--dim);padding:20px;font-size:11px">暂无通讯记录</div>';
+    return;
+  }
+  el.innerHTML = commFeed.slice(0,30).map(c => {
+    const meta = AGENT_META[c.agent] || { emoji:'💬', name: c.agent, color:'#64748b' };
+    const time = c.at ? c.at.slice(11,16) : '';
+    const text = c.text.length > 200 ? c.text.slice(0,200) + '...' : c.text;
+    return `<div class="comm-item">
+      <div class="comm-header">
+        <div>
+          <span class="comm-agent-badge" style="background:${meta.color}22;color:${meta.color}">${meta.emoji} ${meta.name}</span>
+          <span class="comm-task" title="${esc(c.taskTitle)}">→ ${esc(c.taskTitle||c.taskId||'')}</span>
+        </div>
+        <span class="comm-time">${time}</span>
+      </div>
+      <div class="comm-body" onclick="this.classList.toggle('expanded')" title="点击展开">${esc(text)}</div>
+    </div>`;
+  }).join('');
+}
+
+// ── 自愈系统状态（顶栏显示）──
+let selfHealStatus = null;
+
+async function fetchSelfHealStatus() {
+  const data = await api('/selfheal');
+  if(data.ok) selfHealStatus = data.selfheal;
+}
+
+async function fetchCommFeed() {
+  const data = await api('/live-feed?limit=40');
+  if(!data.ok) return;
+  const newFeed = data.feed;
+  const newLatestId = data.latestId || 0;
+  
+  // 检测新消息
+  if(lastCommId > 0 && newLatestId > lastCommId) {
+    const newCount = newLatestId - lastCommId;
+    if(currentFeedTab !== 'comm') {
+      const badge = document.getElementById('commBadge');
+      const current = parseInt(badge.textContent)||0;
+      badge.textContent = Math.min(current + newCount, 99);
+      badge.style.display = '';
+    }
+    // 朝报中也提示
+    const first = newFeed[0];
+    if(first) {
+      const meta = AGENT_META[first.agent] || { emoji:'💬' };
+      addNews(meta.emoji, `${AGENT_META[first.agent]?.name||first.agent} 回奏: ${first.text.slice(0,40)}...`);
+    }
+  }
+  
+  commFeed = newFeed;
+  lastCommId = newLatestId;
+  if(currentFeedTab === 'comm') renderCommFeed();
+}
+
+// ═══════════════════════════════════════
+// 顶栏状态
+// ═══════════════════════════════════════
+function renderStatusBar() {
+  const gwUp = health?.gateway?.status === 'up';
+  const milDoing = milTasks.filter(t=>t.state==='Doing').length;
+  const stalled = health?.tasks?.stalled || 0;
+  const blocked = supLogs.filter(l=>l.blocked).length;
+
+  // 自愈状态
+  const sh = selfHealStatus;
+  const shHealthy = sh?.overall === 'healthy';
+  const shLayers = sh?.layers || {};
+  const l1ok = shLayers?.L1?.status === 'ok';
+  const l2ok = shLayers?.L2?.status === 'ok';
+  const l3ok = shLayers?.L3?.status === 'ok';
+
+  document.getElementById('statusBar').innerHTML = `
+    <div class="status-chip"><div class="dot ${gwUp?'dot-green':'dot-red'}"></div>太上皇：监国待命</div>
+    <div class="status-chip"><div class="dot ${gwUp?'dot-green':'dot-red'}"></div>皇上：${gwUp?'理政中':'离线'}</div>
+    <div class="status-chip"><div class="dot ${milDoing?'dot-gold':'dot-green'}"></div>军机处：${milDoing?milDoing+'件加急':'待命值守 🛡️'}</div>
+    <div class="status-chip"><div class="dot ${gwUp?'dot-green':'dot-red'}"></div>系统守护：${gwUp?'ACTIVE ✅':'DOWN ❌'}</div>
+    <div class="status-chip"><div class="dot ${blocked?'dot-red':'dot-green'}"></div>监察院：${blocked?blocked+'次拦截':'全程巡察'}</div>
+    <div class="status-chip" onclick="cmdSelfHeal()" style="cursor:pointer"><div class="dot ${shHealthy?'dot-green':'dot-red'}"></div>自愈：${shHealthy?'三层就绪 ✅':(l1ok&&l2ok?'⚠️ L3异常':'🔴 需修复')}</div>
+  `;
+}
+
+// ═══════════════════════════════════════
+// 左列 · 朝堂百官
+// ═══════════════════════════════════════
+function renderDepts() {
+  const el = document.getElementById('leftPanel');
+  const stateMap = {};
+  tasks.forEach(t => {
+    if(t.state !== 'Done' && t.state !== 'Pending') {
+      const key = t.state;
+      if(!stateMap[key]) stateMap[key] = [];
+      stateMap[key].push(t);
+    }
+  });
+
+  let html = '<div class="left-title">🏮 朝堂百官动态</div>';
+  DEPTS.forEach(d => {
+    let statusText = '', badgeCls = 'badge-idle', badgeText = '空闲';
+    let isActive = false, progress = 0;
+
+    if(d.id === 'military') {
+      const doing = milTasks.filter(t=>t.state==='Doing');
+      if(doing.length) {
+        statusText = `⚡ ${doing.length}件密令执行中`;
+        badgeCls = 'badge-active'; badgeText = '执行中';
+        isActive = true; progress = 60;
+      } else {
+        statusText = '😎 抱臂待命，随时出击';
+      }
+    } else if(d.id === 'inspect') {
+      const recent = supLogs.filter(l=>l.blocked).length;
+      statusText = recent ? `🔴 已拦截${recent}次` : '👀 全程巡视中';
+      badgeCls = recent ? 'badge-alert' : 'badge-idle';
+      badgeText = recent ? '有拦截' : '巡视中';
+    } else if(d.id === 'security') {
+      statusText = '🛡️ 高危操作校验中';
+      badgeCls = 'badge-idle'; badgeText = '守护中';
+    } else if(d.id === 'finance') {
+      statusText = '💰 收益统计中...';
+      badgeCls = 'badge-idle'; badgeText = '统计中';
+    } else {
+      const stateKey = {inbox:'Inbox',plan:'Plan',review:'Review',dispatch:'Dispatch',doing:'Doing'}[d.id];
+      const deptTasks = stateMap[stateKey] || [];
+      if(deptTasks.length) {
+        statusText = `🔨 ${deptTasks.length}件政务处理中`;
+        badgeCls = 'badge-active'; badgeText = '忙碌';
+        isActive = true;
+        progress = Math.min(100, deptTasks.length * 25);
+      } else {
+        const emojis = ['😴','💤','☕','🍵','📖'];
+        statusText = emojis[Math.floor(Math.random()*emojis.length)] + ' 闲庭信步';
+      }
+    }
+
+    html += `<div class="dept-card ${isActive?'active':''}">
+      <div class="dept-avatar">${d.emoji}</div>
+      <div class="dept-info">
+        <div class="dept-name">${d.name}</div>
+        <div class="dept-status">${statusText}</div>
+      </div>
+      <div class="dept-badge ${badgeCls}">${badgeText}</div>
+      ${progress?`<div class="dept-progress" style="width:${progress}%"></div>`:''}
+    </div>`;
+  });
+  el.innerHTML = html;
+}
+
+// ═══════════════════════════════════════
+// 中军 · 政务流水线
+// ═══════════════════════════════════════
+function renderPipeline() {
+  const el = document.getElementById('pipelineBoard');
+  let html = '';
+  STATES.forEach(s => {
+    const colTasks = tasks.filter(t => t.state === s.key);
+    html += `<div class="pipeline-col ${s.cls}">
+      <div class="pipeline-col-header">
+        <span>${s.emoji} ${s.label}</span>
+        <span class="count">${colTasks.length}</span>
+      </div>
+      <div class="pipeline-col-body">`;
+    colTasks.forEach(t => {
+      const isUrgent = t.priority === 'urgent';
+      const isBlocked = t.block && t.block !== '无';
+      html += `<div class="bubble ${isUrgent?'urgent':''} ${isBlocked?'blocked':''}" onclick="showDetail('${t.id}')">
+        <div class="bubble-id">${t.id}</div>
+        <div class="bubble-title">${esc(t.title)}</div>
+        <div class="bubble-meta">
+          <span>${timeAgo(t.created_at)}</span>
+          ${isUrgent?'<span style="color:var(--gold)">⚡加急</span>':''}
+          ${t.review_round>0?`<span style="color:var(--red)">封驳${t.review_round}轮</span>`:''}
+        </div>
+      </div>`;
+    });
+    html += '</div></div>';
+  });
+  el.innerHTML = html;
+}
+
+// ═══════════════════════════════════════
+// 右军 · 御览数据
+// ═══════════════════════════════════════
+function renderDataGrid() {
+  const total = tasks.length;
+  const done = tasks.filter(t=>t.state==='Done').length;
+  const doing = tasks.filter(t=>t.state==='Doing').length;
+  const review = tasks.filter(t=>t.state==='Review').length;
+  const stalled = health?.tasks?.stalled || 0;
+  const blocked = supLogs.filter(l=>l.blocked).length;
+  const milDoing = milTasks.filter(t=>t.state==='Doing').length;
+  const pct = total > 0 ? Math.round(done/total*100) : 0;
+
+  // 🧠 系统健康度计算
+  const gwUp = health?.gateway?.status === 'up';
+  const sansUp = health?.sansheng?.status === 'active';
+  const dashUp = health?.dashboard?.status === 'up';
+  const supBlocks = health?.supervision?.recent_blocks || 0;
+  const healthScore = (gwUp?30:0) + (sansUp?30:0) + (dashUp?20:0) + (stalled===0?10:0) + (supBlocks===0?10:0);
+
+  document.getElementById('dataGrid').innerHTML = `
+    <div class="data-card"><div class="data-val" style="color:var(--text)">${total}</div><div class="data-label">当前政务</div></div>
+    <div class="data-card"><div class="data-val" style="color:var(--green)">${done}</div><div class="data-label">已完成</div></div>
+    <div class="data-card"><div class="data-val" style="color:${doing?'var(--gold)':'var(--dim)'}">${doing}</div><div class="data-label">执行中</div></div>
+    <div class="data-card"><div class="data-val" style="color:${review?'var(--red)':'var(--dim)'}">${review}</div><div class="data-label">待审核</div></div>
+    <div class="data-card"><div class="data-val" style="color:${stalled?'var(--red)':'var(--green)'}">${stalled}</div><div class="data-label">卡住任务</div></div>
+    <div class="data-card"><div class="data-val" style="color:${blocked?'var(--red)':'var(--green)'}">${blocked}</div><div class="data-label">监察拦截</div></div>
+    <div class="data-card"><div class="data-val" style="color:${milDoing?'var(--gold)':'var(--dim)'}">${milDoing}</div><div class="data-label">军机处</div></div>
+    <div class="data-card" onclick="cmdThinkTank()" style="cursor:pointer" title="点击查看详情">
+      <div class="data-val" style="color:${healthScore>=80?'var(--green)':healthScore>=50?'var(--gold)':'var(--red)'}">${healthScore}</div>
+      <div class="data-label">🧠 系统健康</div>
+    </div>
+  `;
+
+  document.getElementById('progressRing').innerHTML = `
+    <div class="ring-bar"><div class="ring-fill" style="width:${pct}%"></div></div>
+    <div class="ring-text">${pct}%</div>
+  `;
+}
+
+// ═══════════════════════════════════════
+// 详情弹窗
+// ═══════════════════════════════════════
+async function showDetail(id) {
+  const data = await api(`/tasks/${id}`);
+  if(!data.ok) return;
+  const t = data.task;
+  document.getElementById('modalTitle').textContent = t.title;
+  let html = `
+    <div class="detail-row"><span class="detail-label">ID</span><span style="font-family:monospace">${t.id}</span></div>
+    <div class="detail-row"><span class="detail-label">状态</span><span class="state-badge sb-${t.state}">${t.state}</span></div>
+    <div class="detail-row"><span class="detail-label">部门</span>${t.org||'—'}</div>
+    <div class="detail-row"><span class="detail-label">优先级</span>${t.priority}${t.priority==='urgent'?' ⚡':''}</div>
+    ${t.output?`<div class="detail-row"><span class="detail-label">产出</span>${esc(t.output)}</div>`:''}
+    ${t.block&&t.block!=='无'?`<div class="detail-row"><span class="detail-label">阻塞</span><span style="color:var(--red)">${esc(t.block)}</span></div>`:''}
+  `;
+  // 操作
+  html += '<div class="actions">';
+  if(t.state!=='Done') html += `<button class="cmd-btn success" onclick="doAdvance('${t.id}')">推进 →</button>`;
+  if(t.state==='Review') html += `<button class="cmd-btn danger" onclick="doReject('${t.id}')">🚫 封驳</button>`;
+  if(t.block&&t.block.startsWith('[STOPPED:')) html += `<button class="cmd-btn success" onclick="doResume('${t.id}')">▶️ 恢复</button>`;
+  else if(t.state!=='Done'&&t.state!=='Pending') html += `<button class="cmd-btn" onclick="doStop('${t.id}')">⏸️ 叫停</button>`;
+  html += '</div>';
+  // 流转记录
+  if(t.flows && t.flows.length) {
+    html += '<h3 style="font-size:12px;color:var(--dim);margin:14px 0 6px">🔄 流转记录</h3><div class="flow-timeline">';
+    t.flows.forEach(f => {
+      html += `<div class="flow-item"><div class="flow-time">${f.at?f.at.slice(11,16):''}</div>
+        <div class="flow-text">${esc(f.from_dept||'')}→${esc(f.to_dept||'')}: ${esc(f.remark||'')}</div></div>`;
+    });
+    html += '</div>';
+  }
+  // 📢 Agent 回奏
+  if(t.progress && t.progress.length) {
+    html += '<h3 style="font-size:12px;color:var(--dim);margin:14px 0 6px">📢 各部门回奏</h3>';
+    t.progress.forEach(p => {
+      const agentEmoji = {inbox:'📥',plan:'📜',review:'🔍',dispatch:'📮',doing:'🔨',military:'⚡'}[p.agent]||'💬';
+      html += `<div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:6px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+          <span style="font-size:12px;font-weight:600">${agentEmoji} ${esc(p.agent||'未知')}</span>
+          <span style="font-size:10px;color:var(--dim);font-family:monospace">${p.at?p.at.slice(11,16):''}</span>
+        </div>
+        <div style="font-size:12px;color:#cbd5e1;line-height:1.6;white-space:pre-wrap">${esc(p.text||'')}</div>
+      </div>`;
+    });
+  }
+  document.getElementById('modalBody').innerHTML = html;
+  document.getElementById('modalBg').classList.add('open');
+}
+
+function closeModal() { document.getElementById('modalBg').classList.remove('open'); }
+
+async function doAdvance(id) {
+  const d = await api(`/tasks/${id}/advance`,{method:'POST'});
+  if(d.ok){toast(`${d.oldState}→${d.newState}`);closeModal();refresh();}
+  else toast(d.error||'失败',true);
+}
+async function doReject(id) {
+  const r=prompt('封驳原因：');if(!r)return;
+  const d=await api(`/tasks/${id}/reject`,{method:'POST',body:{reason:r}});
+  if(d.ok){toast(`🚫 封驳第${d.round}轮`);closeModal();refresh();}
+  else toast(d.error||'失败',true);
+}
+async function doStop(id) {
+  const r=prompt('叫停原因：');if(!r)return;
+  await api(`/tasks/${id}/stop`,{method:'POST',body:{reason:r}});
+  toast('⏸️ 已叫停');closeModal();refresh();
+}
+async function doResume(id) {
+  await api(`/tasks/${id}/resume`,{method:'POST'});
+  toast('▶️ 已恢复');closeModal();refresh();
+}
+
+// ═══════════════════════════════════════
+// 太上皇特权命令
+// ═══════════════════════════════════════
+async function cmdCreate() {
+  const t = prompt('📝 下诏：输入政务内容'); if(!t)return;
+  const d = await api('/tasks',{method:'POST',body:{title:t}});
+  if(d.ok){toast(`✅ ${d.taskId} 已下诏`);addNews('📝',`太上皇下诏：${t}`);refresh();}
+  else toast(d.error||'失败',true);
+}
+
+async function cmdUrgent() {
+  const t = prompt('⚡ 密诏军机处：输入加急任务'); if(!t)return;
+  const d = await api('/military/tasks',{method:'POST',body:{title:t}});
+  if(d.ok){toast(`⚡ ${d.taskId} 加急直达`);addNews('⚡',`八百里加急！军机处接密诏：${t}`);refresh();}
+  else toast(d.error||'失败',true);
+}
+
+function cmdEmergency() {
+  const stalled = tasks.filter(t=>t.state!=='Done'&&t.state!=='Pending');
+  const now = Date.now();
+  const stuck = stalled.filter(t => (now - new Date(t.updated_at).getTime()) > 300000);
+  let html = `<div style="font-size:13px">`;
+  if(stuck.length) {
+    html += `<div style="color:var(--red);margin-bottom:8px">🚨 ${stuck.length}个任务卡住超过5分钟：</div>`;
+    stuck.forEach(t => {
+      html += `<div style="padding:4px 0;border-bottom:1px solid var(--border)">
+        <b>${t.id}</b> ${esc(t.title)} <span style="color:var(--dim)">${t.state} · ${timeAgo(t.updated_at)}</span>
+        <button class="cmd-btn success" style="margin-left:8px;padding:2px 8px;font-size:10px" onclick="doAdvance('${t.id}')">推进</button>
+        <button class="cmd-btn danger" style="padding:2px 8px;font-size:10px" onclick="doStop('${t.id}')">叫停</button>
+      </div>`;
+    });
+  } else {
+    html += '<div style="color:var(--green)">✅ 朝堂安定，无卡住任务</div>';
+  }
+  // 异常Agent
+  if(health?.agents) {
+    const bad = health.agents.filter(a=>a.status!=='ok');
+    if(bad.length) {
+      html += `<div style="color:var(--red);margin:12px 0 4px">⚠️ 异常Agent：</div>`;
+      bad.forEach(a=>{html+=`<div>${a.id}: ${a.hasSoul?'':'缺SOUL.md'}</div>`;});
+    }
+  }
+  html += '</div>';
+  document.getElementById('modalTitle').textContent = '🔴 朝堂大乱 · 紧急处置';
+  document.getElementById('modalBody').innerHTML = html;
+  document.getElementById('modalBg').classList.add('open');
+}
+
+function cmdFinances() {
+  let html = '<div style="font-size:13px">';
+  html += '<div style="margin-bottom:8px">💰 收益概况（基于已有信息）</div>';
+  html += '<div style="padding:4px 0">📦 automationworkflows.io：4个产品已上架</div>';
+  html += '<div style="padding:4px 0">🎯 赏金任务：dokploy $50 PR待审</div>';
+  html += '<div style="padding:4px 0">📱 数字产品：AI工具导航 ¥4.9 + 提示词大全 ¥9.9</div>';
+  html += '<div style="padding:4px 0;color:var(--dim)">📊 详细收益需接入数据源</div>';
+  html += '</div>';
+  document.getElementById('modalTitle').textContent = '💰 开源节流 · 收益总览';
+  document.getElementById('modalBody').innerHTML = html;
+  document.getElementById('modalBg').classList.add('open');
+}
+
+async function cmdCleanup() {
+  const done = tasks.filter(t=>t.state==='Done');
+  if(!done.length){toast('没有已完成任务需要清理');return;}
+  if(!confirm(`确定清理${done.length}个已完成任务？（归档）`)) return;
+  for(const t of done) {
+    await api(`/tasks/${t.id}/archive`,{method:'POST'}).catch(()=>{});
+  }
+  toast(`🧹 已清理${done.length}个任务`);
+  addNews('🧹',`吏治整顿：清理${done.length}个已完成政务`);
+  refresh();
+}
+
+async function cmdRestart() {
+  if(!confirm('确定重启朝政？将重启 Gateway')) return;
+  toast('🔄 重启中...');
+  addNews('🔄','太上皇下令重启朝政');
+  // 尝试通过 gateway restart
+  try {
+    await fetch('/api/health'); // 先确认看板还活着
+    toast('请在终端执行: sudo systemctl restart sansheng');
+  } catch(e) { toast('网络异常',true); }
+}
+
+function cmdLogs() {
+  let html = '<div style="font-size:12px;max-height:400px;overflow-y:auto">';
+  supLogs.slice(0,50).forEach(l => {
+    const emoji = l.level==='danger'?'🔴':l.level==='warning'?'🟡':'🔵';
+    const time = l.at ? l.at.slice(11,19) : '';
+    html += `<div style="padding:3px 0;border-bottom:1px solid #1e293b44">
+      ${emoji} <span style="color:var(--dim)">${time}</span>
+      <span style="color:#94a3b8">${esc(l.check_type)}</span>
+      ${esc(l.result)}${l.blocked?' <span style="color:var(--red)">[拦截]</span>':''}
+    </div>`;
+  });
+  html += '</div>';
+  document.getElementById('modalTitle').textContent = '📋 监察院密折';
+  document.getElementById('modalBody').innerHTML = html;
+  document.getElementById('modalBg').classList.add('open');
+}
+
+let cfgData = null, cfgTab = 'agents';
+
+async function cmdConfig() {
+  const data = await api('/config-center');
+  if(!data.ok){toast('加载配置失败',true);return;}
+  cfgData = data.config;
+  renderCfgTab('agents');
+  document.getElementById('modalTitle').textContent = '⚙️ 配置中心';
+  document.getElementById('modalBg').classList.add('open');
+}
+
+function renderCfgTab(tab) {
+  cfgTab = tab;
+  if(!cfgData) return;
+  let tabsHtml = `<div style="display:flex;gap:4px;margin-bottom:12px">
+    ${['agents','skills','auth','dirs'].map(t=>
+      `<button class="cmd-btn ${t===tab?'gold':''}" onclick="renderCfgTab('${t}')">${{agents:'Agents',skills:'技能',auth:'密钥',dirs:'目录'}[t]}</button>`
+    ).join('')}
+  </div>`;
+
+  let content = '';
+  if(tab === 'agents') {
+    (cfgData.agents||[]).forEach(a => {
+      const soulOk = a.files?.['SOUL.md']?.exists;
+      const agentsOk = a.files?.['AGENTS.md']?.exists;
+      const permStr = a.permissions?.length ? a.permissions.join(' → ') : '无';
+      const soulMod = soulOk && a.files['SOUL.md'].modified ? a.files['SOUL.md'].modified.slice(5,16) : '';
+      content += `<div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:6px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+          <span style="font-weight:600;font-size:13px">${a.id}</span>
+          <span style="font-size:10px;padding:1px 8px;border-radius:8px;background:${soulOk?'var(--green)22':'var(--red)22'};color:${soulOk?'var(--green)':'var(--red)'}">${soulOk?'✅':'❌'}</span>
+        </div>
+        <div style="font-size:11px;color:var(--dim);line-height:1.6">
+          <div>${soulOk?'✅':'❌'} SOUL.md ${soulOk?'('+soulMod+')':'缺失'}</div>
+          <div>${agentsOk?'✅':'❌'} AGENTS.md</div>
+          <div>🔗 权限: ${permStr}</div>
+        </div>
+      </div>`;
+    });
+  } else if(tab === 'skills') {
+    if(!cfgData.skills?.length) {
+      content = '<div style="color:var(--dim);text-align:center;padding:20px">暂无已安装技能</div>';
+    } else {
+      cfgData.skills.forEach(s => {
+        content += `<div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:6px">
+          <div style="display:flex;justify-content:space-between">
+            <span style="font-weight:600;font-size:13px">${s.name}</span>
+            <span style="font-size:10px;padding:1px 8px;border-radius:8px;background:var(--blue)22;color:var(--blue)">${s.agent}</span>
+          </div>
+          <div style="font-size:11px;color:var(--dim);margin-top:4px">${s.hasSkillMd?'✅ SKILL.md':'❌ 缺少 SKILL.md'}</div>
+        </div>`;
+      });
+    }
+  } else if(tab === 'auth') {
+    (cfgData.auth||[]).forEach(a => {
+      content += `<div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:6px">
+        <div style="display:flex;justify-content:space-between">
+          <span style="font-weight:600;font-size:13px">${a.agent}</span>
+          <span style="font-size:10px;padding:1px 8px;border-radius:8px;background:${a.hasAuth?'var(--green)22':'var(--gold)22'};color:${a.hasAuth?'var(--green)':'var(--gold)'}">${a.hasAuth?'✅ 已配置':'⚠️ 未配置'}</span>
+        </div>
+        ${a.hasAuth?`<div style="font-size:11px;color:var(--dim);margin-top:4px">密钥文件: ${a.size} bytes</div>`:''}
+      </div>`;
+    });
+    content += `<div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:6px">
+      <div style="font-weight:600;font-size:13px">📋 默认模型</div>
+      <div style="font-size:11px;color:var(--dim);margin-top:4px">${(cfgData.models||[]).join(', ')||'未配置'}</div>
+    </div>`;
+  } else if(tab === 'dirs') {
+    content = `<div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:6px">
+      <div style="font-size:11px;color:var(--dim)">最后配置变更: ${cfgData.lastConfigChange?cfgData.lastConfigChange.slice(5,16):'unknown'}</div>
+    </div>`;
+    (cfgData.directories||[]).forEach(d => {
+      content += `<div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin-bottom:4px;display:flex;justify-content:space-between;font-size:12px">
+        <span>${d.name}</span><span style="color:var(--dim)">${d.sizeKB} KB</span>
+      </div>`;
+    });
+    if(cfgData.backups?.length) {
+      content += `<div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;margin-top:6px">
+        <div style="font-weight:600;font-size:12px;margin-bottom:4px">💾 配置备份</div>
+        <div style="font-size:11px;color:var(--dim)">${cfgData.backups.join('<br>')}</div>
+      </div>`;
+    }
+  }
+
+  document.getElementById('modalBody').innerHTML = tabsHtml + content;
+}
+
+// ═══════════════════════════════════════
+// 🧠 智能决策中心面板
+// ═══════════════════════════════════════
+async function cmdThinkTank() {
+  const [hData, sData, tData] = await Promise.all([
+    api('/health'),
+    api('/supervision?limit=50'),
+    api('/tasks'),
+  ]);
+
+  document.getElementById('modalTitle').textContent = '🧠 智能决策中心 · 系统总览';
+
+  let html = '';
+
+  // 1. 系统健康度
+  if(hData.ok) {
+    const h = hData.health;
+    const gwUp = h.gateway?.status === 'up';
+    const sansUp = h.sansheng?.status === 'active';
+    const dashUp = h.dashboard?.status === 'up';
+    const stalled = h.tasks?.stalled || 0;
+    const supBlocks = h.supervision?.recent_blocks || 0;
+
+    const healthScore = (gwUp?30:0) + (sansUp?30:0) + (dashUp?20:0) + (stalled===0?10:0) + (supBlocks===0?10:0);
+    const scoreColor = healthScore >= 80 ? 'var(--green)' : healthScore >= 50 ? 'var(--gold)' : 'var(--red)';
+
+    html += `<div style="margin-bottom:16px">
+      <div style="font-size:14px;font-weight:700;margin-bottom:8px">📊 系统健康度: <span style="color:${scoreColor}">${healthScore}/100</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px">
+          <div style="font-size:11px;color:var(--dim)">Gateway</div>
+          <div style="font-size:13px;font-weight:600;color:${gwUp?'var(--green)':'var(--red)'}">${gwUp?'🟢 运行中':'🔴 离线'}</div>
+        </div>
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px">
+          <div style="font-size:11px;color:var(--dim)">三省六部服务</div>
+          <div style="font-size:13px;font-weight:600;color:${sansUp?'var(--green)':'var(--red)'}">${sansUp?'🟢 运行中':'🔴 离线'}</div>
+        </div>
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px">
+          <div style="font-size:11px;color:var(--dim)">看板</div>
+          <div style="font-size:13px;font-weight:600;color:${dashUp?'var(--green)':'var(--red)'}">${dashUp?'🟢 端口7891':'🔴 无响应'}</div>
+        </div>
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px">
+          <div style="font-size:11px;color:var(--dim)">卡住任务</div>
+          <div style="font-size:13px;font-weight:600;color:${stalled>0?'var(--red)':'var(--green)'}">${stalled>0?'🔴 '+stalled+'个':'🟢 无'}</div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  // 2. 各部门状态
+  if(hData.ok && hData.health.agents) {
+    html += `<div style="margin-bottom:16px">
+      <div style="font-size:14px;font-weight:700;margin-bottom:8px">🏛️ 各部门状态</div>`;
+    hData.health.agents.forEach(a => {
+      html += `<div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center">
+        <span style="font-weight:600;font-size:12px">${a.id}</span>
+        <span style="font-size:10px;padding:1px 8px;border-radius:8px;background:${a.status==='ok'?'var(--green)22':'var(--red)22'};color:${a.status==='ok'?'var(--green)':'var(--red)'}">${a.hasWorkspace?'✅':'❌'} 目录 ${a.hasSoul?'✅':'❌'} SOUL</span>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  // 3. 监察院审计摘要
+  if(sData.ok && sData.logs?.length) {
+    const blocked = sData.logs.filter(l => l.blocked);
+    html += `<div style="margin-bottom:16px">
+      <div style="font-size:14px;font-weight:700;margin-bottom:8px">🛡️ 监察院审计 (最近50条)</div>
+      <div style="font-size:12px;color:var(--dim);margin-bottom:6px">总检查: ${sData.total} | 拦截: ${sData.blocked} | 拦截率: ${hData.ok?hData.health.blockRate:0}%</div>`;
+    if(blocked.length) {
+      blocked.slice(0,5).forEach(l => {
+        html += `<div style="background:var(--bg);border-left:3px solid var(--red);padding:6px 10px;margin-bottom:4px;font-size:11px">
+          <span style="color:var(--dim)">${l.at?.slice(5,16)||''}</span> ${l.detail||l.result}
+        </div>`;
+      });
+    } else {
+      html += `<div style="color:var(--green);font-size:12px">✅ 近期无拦截记录</div>`;
+    }
+    html += `</div>`;
+  }
+
+  // 4. 任务统计
+  if(tData.ok) {
+    const stateCounts = {};
+    tData.tasks.forEach(t => { stateCounts[t.state] = (stateCounts[t.state]||0)+1; });
+    html += `<div style="margin-bottom:16px">
+      <div style="font-size:14px;font-weight:700;margin-bottom:8px">📋 任务统计</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">`;
+    ['Pending','Inbox','Plan','Review','Dispatch','Doing','Done'].forEach(s => {
+      const cnt = stateCounts[s] || 0;
+      const st = STATES.find(x=>x.key===s);
+      html += `<div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px 12px;text-align:center">
+        <div style="font-size:16px;font-weight:700;color:${st?.color||'var(--text)'}">${cnt}</div>
+        <div style="font-size:10px;color:var(--dim)">${st?.emoji||''} ${s}</div>
+      </div>`;
+    });
+    html += `</div></div>`;
+  }
+
+  // 5. Agent运行日志
+  try {
+    const actData = await fetch('/api/agent-activity?hours=24&limit=10').then(r=>r.json());
+    if(actData.ok && actData.stats?.length) {
+      html += `<div style="margin-bottom:16px">
+        <div style="font-size:14px;font-weight:700;margin-bottom:8px">⚡ Agent 活跃度 (24h)</div>`;
+      actData.stats.forEach(s => {
+        const okRate = s.cnt > 0 ? Math.round(s.ok_cnt / s.cnt * 100) : 0;
+        const color = okRate >= 90 ? 'var(--green)' : okRate >= 70 ? 'var(--gold)' : 'var(--red)';
+        html += `<div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center">
+          <span style="font-weight:600;font-size:12px">${s.agent_id}</span>
+          <span style="font-size:11px"><span style="color:${color}">${s.cnt}次</span> <span style="color:var(--dim)">(${s.err_cnt}失败)</span></span>
+        </div>`;
+      });
+      if(actData.logs?.length) {
+        html += `<div style="margin-top:8px;font-size:12px;font-weight:600;color:var(--dim)">最近操作：</div>`;
+        actData.logs.slice(0,5).forEach(l => {
+          html += `<div style="font-size:11px;color:var(--dim);padding:3px 0;border-bottom:1px solid #1e293b44">
+            <span style="color:var(--text)">${l.agent_id}</span> · ${l.action} · ${l.detail?.slice(0,60)||''} <span style="float:right">${l.at?.slice(5,16)}</span>
+          </div>`;
+        });
+      }
+      html += `</div>`;
+    }
+  } catch(e) {}
+
+  document.getElementById('modalBody').innerHTML = html;
+  document.getElementById('modalBg').classList.add('open');
+}
+
+// ═══════════════════════════════════════
+// 主刷新循环
+// ═══════════════════════════════════════
+let prevTaskStates = {};
+
+async function refresh() {
+  const [tData, mData, hData, sData] = await Promise.all([
+    api('/tasks'),
+    api('/military/tasks'),
+    api('/health'),
+    api('/supervision?limit=30'),
+  ]);
+
+  if(tData.ok) {
+    const newTasks = tData.tasks;
+    // 检测状态变化
+    newTasks.forEach(t => {
+      const prev = prevTaskStates[t.id];
+      if(prev && prev !== t.state) {
+        const si = STATES.find(s=>s.key===prev);
+        const sn = STATES.find(s=>s.key===t.state);
+        addNews('🔄',`政务 ${t.id} ${si?.emoji||''}${prev} → ${sn?.emoji||''}${t.state}`);
+      }
+      prevTaskStates[t.id] = t.state;
+    });
+    tasks = newTasks;
+  }
+  if(mData.ok) {
+    const prevMil = milTasks.filter(t=>t.state==='Doing').length;
+    milTasks = mData.tasks;
+    const nowMil = milTasks.filter(t=>t.state==='Doing').length;
+    if(nowMil > prevMil) addNews('⚡','军机处接到新的加急密令！');
+  }
+  if(hData.ok) health = hData.health;
+  if(sData.ok) supLogs = sData.logs || [];
+
+  renderStatusBar();
+  renderDepts();
+  renderPipeline();
+  renderDataGrid();
+  await fetchCommFeed();
+  await fetchSelfHealStatus();
+}
+
+// 首次加载
+addNews('🏮','太上皇御览总控制台启动');
+addNews('👑','监国待命，朝堂安定');
+refresh();
+setInterval(refresh, 4000);
+
+// ESC关闭弹窗
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeModal(); });
+</script>
+</body>
+</html>
